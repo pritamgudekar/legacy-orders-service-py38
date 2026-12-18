@@ -1,0 +1,14 @@
+# Free local PostgreSQL for development: docker compose up -d
+services:
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: orders
+      POSTGRES_DB: orders
+    ports:
+      - "5432:5432"
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+volumes:
+  orders-data:

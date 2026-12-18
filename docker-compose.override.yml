@@ -1,0 +1,5 @@
+# Local override: Homebrew Postgres already uses 5432, so expose Docker's on 5433.
+services:
+  db:
+    ports: !override
+      - "5433:5432"
