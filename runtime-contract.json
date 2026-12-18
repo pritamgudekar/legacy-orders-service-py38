@@ -1,12 +1,12 @@
 {
   "platform": "python",
   "buildSystem": "pip",
-  "runtimeVersion": "3.8",
+  "runtimeVersion": "3.14",
   "buildCommand": "pip install -r requirements.txt",
   "startCommand": "sh scripts/start.sh",
   "healthCheckPath": "/health",
   "port": 8000,
-  "dockerfile": "FROM python:3.8-slim\n\nENV PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1 \\\n    DEBIAN_FRONTEND=noninteractive\n\n# A real PostgreSQL server next to the app (free, from the Debian archive).\n# gcc is needed by the test dependencies that have no aarch64 wheel on Python 3.8.\nRUN apt-get update \\\n    && apt-get install -y --no-install-recommends postgresql postgresql-client libpq5 gcc libc6-dev \\\n    && rm -rf /var/lib/apt/lists/*\n\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\n\nEXPOSE 8000\nCMD [\"sh\", \"scripts/start.sh\"]\n",
+  "dockerfile": "FROM python:3.14-slim\n\nENV PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1 \\\n    DEBIAN_FRONTEND=noninteractive\n\n# A real PostgreSQL server next to the app (free, from the Debian archive).\n# gcc is needed by the test dependencies that have no aarch64 wheel on Python 3.8.\nRUN apt-get update \\\n    && apt-get install -y --no-install-recommends postgresql postgresql-client libpq5 gcc libc6-dev \\\n    && rm -rf /var/lib/apt/lists/*\n\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\n\nEXPOSE 8000\nCMD [\"sh\", \"scripts/start.sh\"]\n",
   "verified": true,
-  "developerNotes": "Python 3.8 app with its own PostgreSQL 15 (Debian package) in the image. scripts/start.sh starts the database, creates the orders role and database, then runs the app. Verified with docker build and docker run: /health answers 200 and pytest passes as root against the in-image server."
+  "developerNotes": "Python 3.14 app with its own PostgreSQL (Debian package, 17 on the python:3.14-slim trixie base) in the image. scripts/start.sh starts the database, creates the orders role and database, then runs the app. Verified with docker build and docker run: /health answers 200 and pytest passes as root against the in-image server."
 }

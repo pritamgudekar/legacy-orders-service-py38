@@ -19,3 +19,17 @@ transformer to read it.
 | `requirements.txt` | `psycopg2-binary==2.9.9` | wheel | 3.13+ (no wheel, source build fails) |
 | `requirements.txt` | `Flask==2.2.5`, `Werkzeug==2.2.3` | works | 3.14 (`pkgutil.get_loader` removed) |
 | `requirements-dev.txt` | `pytest-postgresql==5.0.0` (imports `pkg_resources`) | works | any Python where setuptools 81 or newer is installed, which is the default from 3.12 |
+
+## After the upgrade to Python 3.14
+
+| Where | Replacement |
+|---|---|
+| `versioning.py` | A private port of the `LooseVersion` comparison rules (same results, no new dependency); Flask version from `importlib.metadata` |
+| `plugins.py` | `importlib.machinery.PathFinder.find_spec` and `importlib.util.spec_from_file_location` |
+| `settings.py` | `configparser.ConfigParser`, `read_file` |
+| `app.py` | `locale.format_string`, `shlex.quote`, `datetime.now(timezone.utc)` |
+| `uploads.py` | Private ports of the `cgi.parse_header` parsing and the `imghdr` png/jpeg/gif checks (same results) |
+| `rules.py` | `ast.Constant` with a numeric value check, `node.value` |
+| `tests/test_legacy_unittest.py` | `assertEqual`, `assertRegex`, `assertRaisesRegex`, `assertLessEqual` on `dict.items()`, `TestLoader().loadTestsFromTestCase` |
+| `app.py`, `plugins.py`, `settings.py` | `Logger.warning`, `logging.warning` |
+| `requirements*.txt` | Releases that support 3.14; see `docs/CHANGES-AND-STACK.md` |

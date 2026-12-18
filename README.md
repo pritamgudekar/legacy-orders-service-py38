@@ -1,9 +1,11 @@
-# Legacy Orders Service (Python 3.8 + PostgreSQL)
+# Legacy Orders Service (Python 3.14 + PostgreSQL)
 
 A small Python backend used as a realistic legacy codebase for the FA Test
-Harness and AWS Transform. It is deliberately written for **Python 3.8**: pinned
-older dependencies, APIs that were removed in 3.12, 3.13 and 3.14, flat module
-layout and `%`-style formatting. Everything it uses is free and open source.
+Harness and AWS Transform. It was written for **Python 3.8** and has been
+upgraded to **Python 3.14** (CPython end of life 2030-10): dependencies raised
+to releases that support 3.14 and the APIs removed in 3.12, 3.13 and 3.14
+replaced. It keeps its flat module layout and `%`-style formatting. Everything
+it uses is free and open source.
 
 ## What it does
 - **Customers, products and orders** with full CRUD, stored in **PostgreSQL**
@@ -28,7 +30,7 @@ layout and `%`-style formatting. Everything it uses is free and open source.
 ## Run it
 ```bash
 docker compose up -d                       # free PostgreSQL 14 (or use your own server)
-python3.8 -m venv .venv && source .venv/bin/activate
+python3.14 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python app.py                              # http://127.0.0.1:8000
 ```

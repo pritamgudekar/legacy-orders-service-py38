@@ -22,8 +22,12 @@ def evaluate(formula, **variables):
 
 
 def _walk(node, variables):
-    if isinstance(node, ast.Num):
-        return node.n
+    if (
+        isinstance(node, ast.Constant)
+        and isinstance(node.value, (int, float, complex))
+        and not isinstance(node.value, bool)
+    ):
+        return node.value
     if isinstance(node, ast.Name):
         if node.id not in VARIABLES or node.id not in variables:
             raise ValueError("unknown variable: %s" % node.id)

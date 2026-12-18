@@ -1,4 +1,4 @@
-"""Legacy orders service: a small Flask + PostgreSQL backend (Python 3.8).
+"""Legacy orders service: a small Flask + PostgreSQL backend (Python 3.14).
 
 Customers, products and orders with full CRUD, promo codes, product images,
 a CSV report, a tiny plugin system, plus two free external services
@@ -11,9 +11,9 @@ import csv
 import io
 import locale
 import os
-import pipes
 import re
-from datetime import datetime, timedelta
+import shlex
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 import pytz
@@ -44,7 +44,7 @@ STAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def now_iso():
-    return datetime.utcnow().strftime(STAMP_FORMAT)
+    return datetime.now(timezone.utc).strftime(STAMP_FORMAT)
 
 
 def get_db():
@@ -87,7 +87,7 @@ def handle_data_error(exc):
 
 @app.errorhandler(psycopg2.OperationalError)
 def handle_database_down(exc):
-    app.logger.warn("database unavailable: %s", exc)
+    app.logger.warning("database unavailable: %s", exc)
     return error("database unavailable", 503)
 
 
@@ -153,7 +153,7 @@ def create_customer():
         try:
             place = services.lookup_postal_code(country, postal_code)
         except services.ServiceError as e:
-            app.logger.warn("postal lookup failed: %s", e)
+            app.logger.warning("postal lookup failed: %s", e)
             place = None
             warnings.append("postal lookup unavailable, city and state not filled in")
         else:
@@ -568,9 +568,9 @@ def orders_report():
                 created = to_local(created, zone_name)
             except pytz.UnknownTimeZoneError:
                 return error("unknown time zone: %s" % zone_name, 400)
-        total = locale.format("%.2f", row["total_cents"] / 100.0, grouping=True)
+        total = locale.format_string("%.2f", row["total_cents"] / 100.0, grouping=True)
         writer.writerow([row["id"], row["email"], row["status"], total, created])
-    filename = pipes.quote("orders-%s.csv" % datetime.utcnow().strftime("%Y%m%d"))
+    filename = shlex.quote("orders-%s.csv" % datetime.now(timezone.utc).strftime("%Y%m%d"))
     response = Response(out.getvalue(), mimetype="text/csv")
     response.headers["Content-Disposition"] = "attachment; filename=%s" % filename
     return response
@@ -585,7 +585,7 @@ def get_rate(conn, currency):
     cached = db.fetch_one(conn, "SELECT * FROM exchange_rates WHERE currency = %s", (currency,))
     if cached:
         fetched = datetime.strptime(cached["fetched_at"], STAMP_FORMAT)
-        if datetime.utcnow() - fetched < timedelta(minutes=app.config["RATE_CACHE_MINUTES"]):
+        if datetime.now(timezone.utc).replace(tzinfo=None) - fetched < timedelta(minutes=app.config["RATE_CACHE_MINUTES"]):
             return cached["rate"], False
     try:
         rate = services.fetch_exchange_rate(currency)

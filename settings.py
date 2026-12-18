@@ -20,10 +20,10 @@ def load(path=None):
     load_dotenv()
     path = path or os.environ.get("APP_CONFIG", DEFAULT_INI)
     values = dict(DEFAULTS)
-    parser = configparser.SafeConfigParser()
+    parser = configparser.ConfigParser()
     if os.path.exists(path):
         with open(path) as f:
-            parser.readfp(f)
+            parser.read_file(f)
         if parser.has_option("service", "database_url"):
             values["database_url"] = parser.get("service", "database_url")
         if parser.has_option("service", "min_client_version"):
@@ -36,7 +36,7 @@ def load(path=None):
         if parser.has_option("rates", "cache_minutes"):
             values["rate_cache_minutes"] = parser.getint("rates", "cache_minutes")
     else:
-        logging.warn("config file %s not found, using built-in defaults", path)
+        logging.warning("config file %s not found, using built-in defaults", path)
 
     if os.environ.get("DATABASE_URL"):
         values["database_url"] = os.environ["DATABASE_URL"]

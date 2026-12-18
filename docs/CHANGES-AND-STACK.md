@@ -1,4 +1,4 @@
-# Legacy Orders Service (Python 3.8 + PostgreSQL): changes and stack
+# Legacy Orders Service (Python 3.14 + PostgreSQL): changes and stack
 
 This folder is a copy of `legacy-orders-service` that was moved back to Python 3.8
 and from SQLite to a real PostgreSQL server. It exists to be a realistic legacy
@@ -6,11 +6,16 @@ codebase: the FA Test Harness records a baseline on it, then the code is
 transformed to a newer Python (3.13 or 3.14) and the same scenarios are checked
 again. Nothing in the original repository was changed.
 
+**Upgraded to Python 3.14.** The code now runs on Python 3.14 (`.python-version`,
+`FROM python:3.14-slim`). The removed APIs were replaced as listed in
+`docs/py38-legacy-notes.md`, and the pinned packages were raised to releases that
+support 3.14 (section 2).
+
 ## 1. What changed compared with the original
 
 | Area | Original | This version |
 |---|---|---|
-| Python | 3.11 (a guess, nothing pinned it) | **3.8**, pinned by `.python-version` and `FROM python:3.8-slim` |
+| Python | 3.11 (a guess, nothing pinned it) | **3.8** at first, now **3.14**, pinned by `.python-version` and `FROM python:3.14-slim` |
 | Database | SQLite file (`DATABASE_PATH`) | **PostgreSQL** server through psycopg2 (`DATABASE_URL`) |
 | SQL style | `?` placeholders, `INSERT OR REPLACE`, `cur.lastrowid` | `%s` placeholders, `ON CONFLICT ... DO UPDATE`, `RETURNING id` |
 | Constraints | Few, mostly in application code | In the database: `UNIQUE`, `CHECK (stock >= 0)`, status `CHECK`, foreign keys, `ON DELETE CASCADE` |
@@ -36,35 +41,35 @@ All of it is free and open source.
 
 | Component | Version | Notes |
 |---|---|---|
-| Python | 3.8.20 (`python:3.8-slim` in the image) | Reached end of life in October 2024 |
-| Flask | 2.2.5 | Pinned |
-| Werkzeug | 2.2.3 | Pinned |
-| requests | 2.31.0 | Exchange-rate and postal-code calls |
-| psycopg2-binary | 2.9.9 | PostgreSQL driver, `RealDictCursor` |
-| python-dotenv | 1.0.1 | Loads `.env` in `settings.py` |
-| gunicorn | 21.2.0 | Production server option (`python app.py` is the default) |
-| pytz | 2023.3.post1 | `?tz=` conversion |
-| python-dateutil | 2.8.2 | Date parsing in the report filters |
-| six | 1.16.0 | `six.moves.urllib.parse.quote` in `uploads.py` |
-| Flask dependencies (not pinned) | Jinja2 3.1.6, MarkupSafe 2.1.5, itsdangerous 2.2.0, click 8.1.8 | As resolved on Python 3.8 |
+| Python | 3.14 (`python:3.14-slim` in the image) | CPython end of life 2030-10. Was 3.8.20, end of life 2024-10 |
+| Flask | 3.1.3 | Pinned (was 2.2.5, which fails on 3.14) |
+| Werkzeug | 3.1.9 | Pinned (was 2.2.3) |
+| requests | 2.34.2 | Exchange-rate and postal-code calls (was 2.31.0) |
+| psycopg2-binary | 2.9.11 | PostgreSQL driver, `RealDictCursor` (was 2.9.9, no 3.14 wheel) |
+| python-dotenv | 1.2.2 | Loads `.env` in `settings.py` (was 1.0.1) |
+| gunicorn | 23.0.0 | Production server option (`python app.py` is the default) (was 21.2.0) |
+| pytz | 2026.6 | `?tz=` conversion (was 2023.3.post1) |
+| python-dateutil | 3.0.0 | Date parsing in the report filters (was 2.8.2) |
+| six | 1.17.0 | `six.moves.urllib.parse.quote` in `uploads.py` (was 1.16.0) |
+| Flask dependencies (not pinned) | Jinja2 3.1.6, MarkupSafe 3.0.4, itsdangerous 2.2.0, click 8.5.1, blinker 1.9.0 | As resolved on Python 3.14 |
 
 ### Test tooling (`requirements-dev.txt`)
 
 | Component | Version | Notes |
 |---|---|---|
-| pytest | 7.4.4 | |
-| pytest-postgresql | 5.0.0 | Starts a throwaway PostgreSQL server; pulls in psycopg 3.2.13, mirakuru 2.5.2, port-for 0.7.3 |
-| pytest-cov | 4.1.0 | coverage 7.6.1 |
-| requests-mock | 1.11.0 | |
+| pytest | 9.0.3 | Was 7.4.4, whose assertion rewriter fails on 3.14 |
+| pytest-postgresql | 8.0.0 | Starts a throwaway PostgreSQL server; pulls in psycopg 3.3.10, mirakuru 4.0.0, port-for 1.1.1 (was 5.0.0, which imports `pkg_resources`) |
+| pytest-cov | 7.1.0 | coverage 7.18.0 |
+| requests-mock | 1.12.1 | |
 
 ### Infrastructure
 
 | Component | Version | Notes |
 |---|---|---|
-| PostgreSQL | 14 locally (Homebrew) and in `docker-compose.yml`; 15 (Debian package) inside the image | The code uses nothing newer than PostgreSQL 9.5 (`ON CONFLICT`) |
-| Docker base image | `python:3.8-slim` (Debian) | Adds `postgresql`, `postgresql-client`, `libpq5`, `gcc`, `libc6-dev` |
+| PostgreSQL | 14 locally (Homebrew) and in `docker-compose.yml`; 17 (Debian 13 package) inside the image | The code uses nothing newer than PostgreSQL 9.5 (`ON CONFLICT`) |
+| Docker base image | `python:3.14-slim` (Debian 13) | Adds `postgresql`, `postgresql-client`, `libpq5`, `gcc`, `libc6-dev` |
 
-`gcc` is in the image because `backports.zoneinfo` (a dependency of psycopg 3 on Python 3.8) has no aarch64 wheel.
+`gcc` was added to the image because `backports.zoneinfo` (a dependency of psycopg 3 on Python 3.8) has no aarch64 wheel. On Python 3.14 that package is not needed.
 
 ## 3. Code layout
 
@@ -128,7 +133,7 @@ Order of precedence: environment variable,l then `.env`, then `config/app.ini`, 
 
 ```bash
 docker compose up -d                   # PostgreSQL 14 on localhost:5432
-python3.8 -m venv .venv && source .venv/bin/activate
+python3.14 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
@@ -145,7 +150,8 @@ pytest
   - **Existing server:** set `ORDERS_TEST_ADMIN_DSN`, or run as root with a server on `127.0.0.1:5432` as user `postgres`. This is the mode used in containers and the MicroVM, because PostgreSQL refuses to start as root.
 - Both external services are mocked and the network is blocked, so the tests run offline.
 - Project tests are in `tests/`. `tests/test_legacy_unittest.py` uses the old unittest aliases on purpose.
-- Verified on Python 3.8: 363 tests pass (project tests and the 218 generated ones, counted after parametrization) against PostgreSQL 14. The 76 project tests also pass as root in `python:3.8-slim` with PostgreSQL 15.
+- Verified on Python 3.14: the 76 project tests pass against PostgreSQL 14 (Homebrew) and as root in `python:3.14-slim` with PostgreSQL 17.
+- Verified on Python 3.8 before the upgrade: 363 tests pass (project tests and the 218 generated ones, counted after parametrization) against PostgreSQL 14. The 76 project tests also pass as root in `python:3.8-slim` with PostgreSQL 15.
 
 ### FA Test Harness baseline
 
@@ -161,7 +167,7 @@ At the time of writing the plan is not approved and no MicroVM baseline has run 
 
 ## 7. Why it breaks on newer Python
 
-See `docs/py38-legacy-notes.md` for the table. In short, each of these works on 3.8 and 3.11:
+See `docs/py38-legacy-notes.md` for the table. In short, each of these worked on 3.8 and 3.11 and has been replaced:
 
 - 3.12 removes `distutils`, `imp`, `configparser.SafeConfigParser` and `readfp`, `locale.format` and the old `assertEquals` family.
 - 3.13 removes `cgi`, `imghdr`, `pipes` and `unittest.makeSuite`, and `psycopg2-binary==2.9.9` has no wheel.
@@ -172,7 +178,6 @@ See `docs/py38-legacy-notes.md` for the table. In short, each of these works on 
 
 ## 8. Known limitations
 
-- Python 3.8 and the pinned Flask 2.2.5 stack no longer get security fixes. That is the point of this fixture, not a recommendation.
 - `ensure_schema` runs on every connection. That is cheap for a fixture but is not how a production service should apply schema.
-- The MicroVM image (Debian with PostgreSQL 15 started by `scripts/start.sh`) was built and tested with Docker locally but has not yet been run in the harness MicroVM.
+- The MicroVM image (Debian with PostgreSQL 17 started by `scripts/start.sh`) was built and tested with Docker locally but has not yet been run in the harness MicroVM.
 - The PostgreSQL in the image trusts local connections without a password. It only exists inside the container or MicroVM.
